@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROVE 기기 검증 (#18, PROTOTYPE)</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d0d10; --card:#18181d; --line:#2a2a31; --fg:#ececf1; --mut:#9a9aa6; --ok:#3fb27f; --bad:#e5534b; --warn:#d4a72c; --acc:#7c6cf2; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 80px); }
+  header { padding:20px 16px 8px; }
+  header h1 { font-size:20px; margin:0 0 4px; letter-spacing:.02em; }
+  header p { margin:0; color:var(--mut); font-size:14px; }
+  .proto { display:inline-block; font-size:11px; padding:2px 6px; border:1px solid var(--warn); color:var(--warn); border-radius:4px; margin-left:6px; vertical-align:middle; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; margin:12px; padding:16px; }
+  section h2 { font-size:17px; margin:0 0 6px; }
+  section .how { color:var(--mut); font-size:14px; margin:0 0 12px; }
+  button { font:inherit; font-size:15px; border:0; border-radius:10px; padding:12px 14px; background:var(--acc); color:#fff; margin:4px 6px 4px 0; min-height:44px; }
+  button.sec { background:#2c2c35; }
+  button:disabled { opacity:.4; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .q { margin-top:10px; font-size:14px; }
+  .q button { padding:8px 12px; min-height:36px; font-size:14px; }
+  .q button.on { outline:2px solid #fff; }
+  .out { margin-top:10px; font:13px/1.45 ui-monospace, Menlo, monospace; white-space:pre-wrap; word-break:break-all; color:#cfcfd8; background:#0f0f13; border-radius:8px; padding:10px; max-height:260px; overflow:auto; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  video { width:100%; border-radius:10px; background:#000; margin-top:10px; }
+  label { font-size:14px; color:var(--mut); display:inline-flex; align-items:center; gap:6px; margin-right:10px; }
+  .meter { height:10px; background:#0f0f13; border-radius:5px; overflow:hidden; margin-top:8px; }
+  .meter > div { height:100%; width:0; background:var(--ok); transition:width .05s linear; }
+  footer { position:fixed; left:0; right:0; bottom:0; padding:10px 12px calc(env(safe-area-inset-bottom) + 10px); background:rgba(13,13,16,.95); border-top:1px solid var(--line); display:flex; gap:8px; }
+  footer button { flex:1; margin:0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PROVE 기기 검증 <span class="proto">PROTOTYPE · 버리는 코드</span></h1>
+  <p>이슈 #18. 위에서부터 차례로 눌러 주세요. 끝나면 아래 <b>결과 복사</b>를 눌러 이슈 #18에 댓글로 붙여 주세요. 테스트음은 사람 목소리 대역의 '웅웅' 소리이며, 실제 AI 음성을 대신합니다.</p>
+</header>
+
+<section id="s0">
+  <h2>0. 시작</h2>
+  <p class="how">소리를 켜고(볼륨 70% 이상), 이어폰은 빼 주세요. 버튼을 한 번 누르면 오디오가 준비되고 기기 정보가 기록됩니다.</p>
+  <div class="row"><button id="btnStart">시작하기 (오디오 준비)</button></div>
+  <div class="out" id="envOut">아직 시작하지 않았습니다.</div>
+</section>
+
+<section id="s1">
+  <h2>1. 자동재생 연속성</h2>
+  <p class="how">AI 대사가 네트워크로 늦게 도착하는 상황을 흉내 냅니다. 버튼을 한 번만 누르면 대사 6개가 0.8초씩 늦게 차례로 재생돼야 합니다. 두 가지 재생 방식(오디오 태그 / WebAudio)을 각각 시험합니다.</p>
+  <div class="row">
+    <button id="btnAutoA" disabled>A. 오디오 태그로 6개</button>
+    <button id="btnAutoB" disabled>B. WebAudio로 6개</button>
+  </div>
+  <div class="row"><label><input type="checkbox" id="autoWithMic"> 마이크를 켠 상태로 시험</label></div>
+  <div class="q">6개 모두 스피커에서 <b>크게</b> 들렸나요?
+    <span data-q="auto_heard"><button class="sec" data-v="예">예</button><button class="sec" data-v="작게(수화기)">작게/수화기에서</button><button class="sec" data-v="일부 안 들림">일부 안 들림</button></span>
+  </div>
+  <div class="q iosonly">iPhone: 무음 스위치를 켠 상태에서도 다시 시험해 보세요. 그때 들렸나요?
+    <span data-q="silent_switch"><button class="sec" data-v="들림">들림</button><button class="sec" data-v="안 들림">안 들림</button><button class="sec" data-v="시험 안 함">시험 안 함</button></span>
+  </div>
+  <div class="out" id="autoOut"></div>
+</section>
+
+<section id="s2">
+  <h2>2. 에코 측정</h2>
+  <p class="how">조용한 곳에서 <b>아무 말도 하지 말고</b> 휴대폰을 책상에 두세요. 마이크를 켜고 1.5초 조용히 잰 다음, 테스트음을 스피커로 틀면서 마이크에 들어오는 소리 크기를 잽니다. 에코 제거 켬/끔 × 재생 방식 2가지 = 4번 자동으로 돕니다(약 30초). 차이(dB)가 작을수록 에코가 잘 지워진 것입니다.</p>
+  <div class="row"><button id="btnEcho" disabled>에코 측정 4회 시작</button></div>
+  <div class="meter"><div id="meter"></div></div>
+  <div class="row" style="margin-top:8px"><button class="sec" id="btnEchoPlay" disabled>마지막 녹음 들어보기 (에코 켬 + 오디오 태그)</button></div>
+  <div class="q">녹음을 들어 보니 테스트음이 녹음에 들어가 있었나요?
+    <span data-q="echo_heard"><button class="sec" data-v="거의 없음">거의 없음</button><button class="sec" data-v="작게 들림">작게 들림</button><button class="sec" data-v="크게 들림">크게 들림</button></span>
+  </div>
+  <div class="out" id="echoOut"></div>
+</section>
+
+<section id="s3">
+  <h2>3. 셀프 오디션 녹화</h2>
+  <p class="how">전면 카메라로 녹화하면서 AI 대사 3개를 틀어 줍니다. 대사 사이사이에 아무 대사나 소리 내어 말해 주세요. 녹화 영상에 <b>내 목소리와 AI 소리가 둘 다</b> 들어가야 합니다. 녹화 중 화면을 끄거나 다른 앱으로 갔다 와 보는 것도 시험해 주세요.</p>
+  <div class="row">
+    <button id="btnRec" disabled>녹화 시작</button>
+    <button class="sec" id="btnRecStop" disabled>녹화 중지</button>
+  </div>
+  <video id="preview" playsinline muted autoplay style="display:none"></video>
+  <video id="playback" playsinline controls style="display:none"></video>
+  <div class="row">
+    <button class="sec" id="btnShare" disabled>기기에 저장 (공유)</button>
+    <a id="dl" style="display:none"><button class="sec">파일로 다운로드</button></a>
+  </div>
+  <div class="q">녹화 영상에 무엇이 들렸나요?
+    <span data-q="rec_audio"><button class="sec" data-v="둘 다">내 목소리 + AI 둘 다</button><button class="sec" data-v="내 목소리만">내 목소리만</button><button class="sec" data-v="AI만">AI만</button><button class="sec" data-v="소리 없음">소리 없음</button></span>
+  </div>
+  <div class="q">사진 앱(갤러리)에 저장됐나요?
+    <span data-q="rec_saved"><button class="sec" data-v="저장됨">저장됨</button><button class="sec" data-v="파일 앱/다운로드에만">파일/다운로드에만</button><button class="sec" data-v="실패">실패</button></span>
+  </div>
+  <div class="out" id="recOut"></div>
+</section>
+
+<section id="s4">
+  <h2>4. 블루투스 이어폰 (선택)</h2>
+  <p class="how">블루투스 이어폰을 연결한 뒤 1번과 3번을 한 번 더 해 보세요. 연결된 오디오 장치 목록도 기록합니다.</p>
+  <div class="row"><button class="sec" id="btnDevices" disabled>오디오 장치 목록 기록</button></div>
+  <div class="q">이어폰에서 무엇이 달라졌나요?
+    <span data-q="bt"><button class="sec" data-v="문제 없음">문제 없음</button><button class="sec" data-v="소리 품질 나빠짐(통화 음질)">통화 음질로 나빠짐</button><button class="sec" data-v="녹화에 AI 소리 없음">녹화에 AI 없음</button><button class="sec" data-v="시험 안 함">시험 안 함</button></span>
+  </div>
+  <div class="out" id="devOut"></div>
+</section>
+
+<section id="s5">
+  <h2>5. 이벤트 기록</h2>
+  <p class="how">화면 꺼짐, 앱 전환, 오디오 중단 같은 일이 자동으로 기록됩니다.</p>
+  <div class="row"><label>메모 <input id="memo" style="font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0f0f13;color:var(--fg);width:220px" placeholder="기종, 특이사항"></label></div>
+  <div class="out" id="evOut"></div>
+</section>
+
+<footer>
+  <button id="btnCopy">결과 복사</button>
+</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const t0 = performance.now();
+const ts = () => ((performance.now() - t0) / 1000).toFixed(2) + "s";
+const results = { env: {}, answers: {}, auto: [], echo: [], rec: {}, devices: [], events: [] };
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+document.querySelectorAll(".iosonly").forEach((el) => { if (!isIOS) el.style.display = "none"; });
+
+function log(outId, msg, cls) {
+  const el = $(outId);
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = `[${ts()}] ${msg}`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function ev(msg) { results.events.push(`[${ts()}] ${msg}`); log("evOut", msg); }
+
+const CLIPS = ["clips/ai-1.mp3", "clips/ai-2.mp3", "clips/ai-3.mp3", "clips/ai-4.mp3"];
+let ctx = null;
+const buffers = [];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- 0. start ----------
+$("btnStart").onclick = async () => {
+  try {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    ctx.onstatechange = () => ev(`AudioContext state → ${ctx.state}`);
+    for (const url of CLIPS) {
+      const ab = await (await fetch(url)).arrayBuffer();
+      buffers.push(await ctx.decodeAudioData(ab));
+    }
+    const e = results.env;
+    e.userAgent = navigator.userAgent;
+    e.isIOS = isIOS;
+    e.standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    e.audioContextSampleRate = ctx.sampleRate;
+    e.audioSessionAPI = "audioSession" in navigator ? navigator.audioSession.type : "없음";
+    const sc = navigator.mediaDevices && navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {};
+    e.constraints = { echoCancellation: !!sc.echoCancellation, noiseSuppression: !!sc.noiseSuppression, autoGainControl: !!sc.autoGainControl, facingMode: !!sc.facingMode };
+    const types = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+    e.mediaRecorder = typeof MediaRecorder === "undefined" ? "없음" : types.filter((t) => MediaRecorder.isTypeSupported(t));
+    e.canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(["x"])], "t.mp4", { type: "video/mp4" })] }));
+    $("envOut").textContent = JSON.stringify(e, null, 2);
+    ["btnAutoA", "btnAutoB", "btnEcho", "btnRec", "btnDevices"].forEach((id) => ($(id).disabled = false));
+    $("btnStart").disabled = true;
+    ev("시작: 오디오 준비 완료");
+  } catch (err) {
+    $("envOut").textContent = "실패: " + err;
+    ev("시작 실패: " + err);
+  }
+};
+
+// ---------- answers ----------
+document.querySelectorAll("[data-q]").forEach((grp) => {
+  grp.querySelectorAll("button").forEach((b) => {
+    b.onclick = () => {
+      grp.querySelectorAll("button").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      results.answers[grp.dataset.q] = b.dataset.v;
+    };
+  });
+});
+
+// ---------- playback helpers ----------
+function playElement(i) {
+  return new Promise((resolve) => {
+    const a = new Audio(CLIPS[i % CLIPS.length]);
+    a.playsInline = true;
+    const started = performance.now();
+    a.onended = () => resolve({ ok: true, ms: Math.round(performance.now() - started) });
+    a.onerror = () => resolve({ ok: false, err: "media error" });
+    a.play().catch((err) => resolve({ ok: false, err: err.name + ": " + err.message }));
+  });
+}
+function playBuffer(i, extraDest) {
+  return new Promise((resolve) => {
+    if (ctx.state !== "running") ctx.resume();
+    const src = ctx.createBufferSource();
+    src.buffer = buffers[i % buffers.length];
+    src.connect(ctx.destination);
+    if (extraDest) src.connect(extraDest);
+    const started = performance.now();
+    src.onended = () => resolve({ ok: ctx.state === "running", ms: Math.round(performance.now() - started), ctxState: ctx.state });
+    src.start();
+  });
+}
+
+let autoMicStream = null;
+async function runAuto(kind) {
+  const out = "autoOut";
+  ["btnAutoA", "btnAutoB"].forEach((id) => ($(id).disabled = true));
+  const withMic = $("autoWithMic").checked;
+  if (withMic && !autoMicStream) {
+    try { autoMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } }); ev("자동재생 시험: 마이크 켬"); }
+    catch (err) { log(out, "마이크 실패: " + err, "bad"); }
+  }
+  log(out, `${kind === "A" ? "오디오 태그" : "WebAudio"} · 마이크 ${withMic ? "켬" : "끔"} · 시작`);
+  let okCount = 0;
+  for (let i = 0; i < 6; i++) {
+    await sleep(800); // 네트워크 지연 흉내: 사용자 탭 제스처 밖에서 재생
+    const r = kind === "A" ? await playElement(i) : await playBuffer(i);
+    if (r.ok) okCount++;
+    log(out, `대사 ${i + 1}: ${r.ok ? "재생됨 " + r.ms + "ms" : "실패 " + (r.err || r.ctxState)}`, r.ok ? "ok" : "bad");
+  }
+  results.auto.push({ kind, withMic, ok: okCount, of: 6 });
+  log(out, `결과 ${okCount}/6`, okCount === 6 ? "ok" : "bad");
+  ["btnAutoA", "btnAutoB"].forEach((id) => ($(id).disabled = false));
+}
+$("btnAutoA").onclick = () => runAuto("A");
+$("btnAutoB").onclick = () => runAuto("B");
+
+// ---------- 2. echo ----------
+function db(x) { return x > 0 ? (20 * Math.log10(x)).toFixed(1) : "-inf"; }
+let lastEchoBlobUrl = null;
+async function measureEcho(aec, kind) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: aec, noiseSuppression: aec, autoGainControl: false } });
+  const track = stream.getAudioTracks()[0];
+  const settings = track.getSettings ? track.getSettings() : {};
+  const src = ctx.createMediaStreamSource(stream);
+  const an = ctx.createAnalyser();
+  an.fftSize = 2048;
+  src.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  let phase = "base";
+  const acc = { base: [], play: [] };
+  const timer = setInterval(() => {
+    an.getFloatTimeDomainData(buf);
+    let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+    const rms = Math.sqrt(s / buf.length);
+    acc[phase] && acc[phase].push(rms);
+    $("meter").style.width = Math.min(100, rms * 400) + "%";
+  }, 50);
+  let rec = null, chunks = [];
+  if (typeof MediaRecorder !== "undefined") {
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.start();
+  }
+  await sleep(1500);
+  phase = "play";
+  if (kind === "A") { await playElement(0); await playElement(1); }
+  else { await playBuffer(0); await playBuffer(1); }
+  phase = "done";
+  clearInterval(timer);
+  $("meter").style.width = "0%";
+  if (rec) { await new Promise((r) => { rec.onstop = r; rec.stop(); }); }
+  src.disconnect();
+  stream.getTracks().forEach((t) => t.stop());
+  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const base = avg(acc.base), play = avg(acc.play.sort((a, b) => b - a).slice(0, Math.max(1, Math.floor(acc.play.length / 2))));
+  const r = { aec, kind, actualEchoCancellation: settings.echoCancellation, baseDb: db(base), playDb: db(play), diffDb: (base > 0 && play > 0) ? (20 * Math.log10(play / base)).toFixed(1) : "?" };
+  if (chunks.length && aec && kind === "A") {
+    if (lastEchoBlobUrl) URL.revokeObjectURL(lastEchoBlobUrl);
+    lastEchoBlobUrl = URL.createObjectURL(new Blob(chunks, { type: chunks[0].type }));
+  }
+  return r;
+}
+$("btnEcho").onclick = async () => {
+  $("btnEcho").disabled = true;
+  const out = "echoOut";
+  for (const [aec, kind] of [[true, "A"], [true, "B"], [false, "A"], [false, "B"]]) {
+    try {
+      log(out, `에코 제거 ${aec ? "켬" : "끔"} · ${kind === "A" ? "오디오 태그" : "WebAudio"} 측정 중…`);
+      const r = await measureEcho(aec, kind);
+      results.echo.push(r);
+      const cls = r.diffDb === "?" ? "warn" : (parseFloat(r.diffDb) < 6 ? "ok" : parseFloat(r.diffDb) < 15 ? "warn" : "bad");
+      log(out, `→ 실제 echoCancellation=${r.actualEchoCancellation} · 조용할 때 ${r.baseDb}dB · 재생 중 ${r.playDb}dB · 차이 ${r.diffDb}dB`, cls);
+      await sleep(600);
+    } catch (err) { log(out, "실패: " + err, "bad"); results.echo.push({ aec, kind, error: String(err) }); }
+  }
+  log(out, "끝. 핵심은 '에코 제거 켬'과 '끔'의 재생 중 dB 비교입니다. 켬이 끔보다 많이 낮을수록 에코가 잘 지워진 것입니다. 색은 조용할 때 대비 차이(6dB 미만 초록, 15dB 이상 빨강)로 칠한 참고용입니다.");
+  $("btnEcho").disabled = false;
+  $("btnEchoPlay").disabled = !lastEchoBlobUrl;
+};
+$("btnEchoPlay").onclick = () => { if (lastEchoBlobUrl) new Audio(lastEchoBlobUrl).play(); };
+
+// ---------- 3. self-audition recording ----------
+let recState = null;
+function pickMime() {
+  if (typeof MediaRecorder === "undefined") return null;
+  return ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+}
+$("btnRec").onclick = async () => {
+  const out = "recOut";
+  $("btnRec").disabled = true;
+  try {
+    if (ctx.state !== "running") await ctx.resume();
+    const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: { echoCancellation: true } });
+    const vTrack = cam.getVideoTracks()[0];
+    const mTrack = cam.getAudioTracks()[0];
+    [vTrack, mTrack].forEach((t) => { t.onended = () => ev(`${t.kind} 트랙 종료`); t.onmute = () => ev(`${t.kind} 트랙 mute`); t.onunmute = () => ev(`${t.kind} 트랙 unmute`); });
+    const mixDest = ctx.createMediaStreamDestination();
+    const micSrc = ctx.createMediaStreamSource(new MediaStream([mTrack]));
+    micSrc.connect(mixDest);
+    const mixed = new MediaStream([vTrack, mixDest.stream.getAudioTracks()[0]]);
+    const mime = pickMime();
+    const rec = new MediaRecorder(mixed, mime ? { mimeType: mime } : undefined);
+    const chunks = [];
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onerror = (e) => ev("MediaRecorder 오류: " + (e.error || e));
+    rec.onpause = () => ev("MediaRecorder pause");
+    rec.onresume = () => ev("MediaRecorder resume");
+    const pv = $("preview"); pv.srcObject = cam; pv.style.display = "block";
+    $("playback").style.display = "none";
+    rec.start(1000);
+    const started = performance.now();
+    recState = { cam, rec, chunks, mime, started, micSrc, mixDest, stopped: false };
+    $("btnRecStop").disabled = false;
+    log(out, `녹화 시작 · 요청 형식 "${mime || "기본값"}" · 실제 ${rec.mimeType || "?"} · 영상 ${JSON.stringify(vTrack.getSettings ? (({ width, height, frameRate }) => ({ width, height, frameRate }))(vTrack.getSettings()) : {})}`);
+    for (let i = 0; i < 3 && !recState.stopped; i++) {
+      await sleep(i === 0 ? 1500 : 3000); // 사이사이 사용자가 말할 시간
+      if (recState.stopped) break;
+      log(out, `AI 대사 ${i + 1} 재생`);
+      await playBuffer(i, mixDest);
+    }
+    if (!recState.stopped) log(out, "AI 대사 3개 끝. 원하는 만큼 더 말한 뒤 '녹화 중지'를 누르세요.");
+  } catch (err) {
+    log(out, "녹화 시작 실패: " + err, "bad");
+    results.rec.error = String(err);
+    $("btnRec").disabled = false;
+  }
+};
+$("btnRecStop").onclick = async () => {
+  if (!recState) return;
+  const out = "recOut";
+  recState.stopped = true;
+  $("btnRecStop").disabled = true;
+  const { rec, chunks, cam, started, micSrc } = recState;
+  await new Promise((r) => { rec.onstop = r; rec.stop(); });
+  micSrc.disconnect();
+  cam.getTracks().forEach((t) => t.stop());
+  $("preview").style.display = "none";
+  const type = rec.mimeType || (chunks[0] && chunks[0].type) || "video/mp4";
+  const blob = new Blob(chunks, { type });
+  const url = URL.createObjectURL(blob);
+  const pb = $("playback");
+  pb.src = url; pb.style.display = "block";
+  const ext = type.includes("mp4") ? "mp4" : "webm";
+  const fname = `prove-self-audition-${Date.now()}.${ext}`;
+  const dl = $("dl"); dl.href = url; dl.download = fname; dl.style.display = "inline-block";
+  const file = new File([blob], fname, { type });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  $("btnShare").disabled = !canShare;
+  $("btnShare").onclick = async () => {
+    try { await navigator.share({ files: [file], title: "셀프 오디션" }); ev("공유 시트 완료"); }
+    catch (err) { ev("공유 실패/취소: " + err.name); }
+  };
+  const wall = ((performance.now() - started) / 1000).toFixed(1);
+  pb.onloadedmetadata = () => {
+    results.rec.reportedDuration = isFinite(pb.duration) ? pb.duration.toFixed(1) : String(pb.duration);
+    log(out, `재생 메타데이터: 길이 ${results.rec.reportedDuration}s (실제 ${wall}s), ${pb.videoWidth}×${pb.videoHeight}`);
+  };
+  Object.assign(results.rec, { mime: type, sizeKB: Math.round(blob.size / 1024), wallSeconds: wall, chunks: chunks.length, canShareFile: canShare });
+  log(out, `녹화 끝 · ${type} · ${Math.round(blob.size / 1024)}KB · ${wall}s · 공유 저장 ${canShare ? "가능" : "불가(다운로드 사용)"}`, "ok");
+  $("btnRec").disabled = false;
+};
+
+// ---------- 4. devices ----------
+$("btnDevices").onclick = async () => {
+  try {
+    const list = await navigator.mediaDevices.enumerateDevices();
+    results.devices = list.filter((d) => d.kind !== "videoinput").map((d) => `${d.kind}: ${d.label || "(이름 없음)"}`);
+    $("devOut").textContent = results.devices.join("\n") || "(목록 없음)";
+  } catch (err) { $("devOut").textContent = "실패: " + err; }
+};
+
+// ---------- 5. lifecycle events ----------
+document.addEventListener("visibilitychange", () => ev(`화면 ${document.visibilityState === "hidden" ? "숨김(꺼짐/앱 전환)" : "다시 보임"}${ctx ? " · AudioContext " + ctx.state : ""}${recState && !recState.stopped ? " · 녹화 " + recState.rec.state : ""}`));
+window.addEventListener("pagehide", () => ev("pagehide"));
+window.addEventListener("pageshow", (e) => ev("pageshow" + (e.persisted ? " (bfcache)" : "")));
+if (navigator.mediaDevices) navigator.mediaDevices.addEventListener("devicechange", () => ev("오디오/카메라 장치 변경"));
+
+// ---------- copy ----------
+$("btnCopy").onclick = async () => {
+  results.memo = $("memo").value;
+  const text = "### #18 기기 검증 결과\n```json\n" + JSON.stringify(results, null, 2) + "\n```";
+  try { await navigator.clipboard.writeText(text); $("btnCopy").textContent = "복사됨 ✓ 이슈 #18에 붙여 주세요"; }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove(); $("btnCopy").textContent = "복사됨 ✓";
+  }
+  setTimeout(() => ($("btnCopy").textContent = "결과 복사"), 4000);
+};
+</script>
+</body>
+</html>

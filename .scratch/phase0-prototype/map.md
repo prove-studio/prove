@@ -21,6 +21,10 @@ Label: wayfinder:map
 - 이미 확정: 기존 작품 라이선스 대신 AI 생성 대본 ([ADR 0001](../../docs/adr/0001-ai-generated-scripts-over-licensed-catalog.md))
 - 이미 확정: AI는 기존 모델·API 조합 ([ADR 0002](../../docs/adr/0002-compose-existing-ai-models.md))
 - 이미 확정: Phase 0 범위는 연기(ACTING)만 다룬다
+- [15 리서치: 대본 생성 LLM 품질](issues/15-research-llm-script-quality.md): Opus 5.5로 시작, Sonnet 5.5와 비교, 사투리는 원어민 검수로 결정
+- [08 리서치: 대사 비교](issues/08-research-line-comparison.md): 백엔드 Kiwi 형태소 정렬, 오인식 의심은 '확인 필요', STT 힌트는 키워드만
+- [05 리서치: 한국어 STT](issues/05-research-korean-stt.md): 후보 2개를 실측해 결정: RTZR sommers_ko, OpenAI gpt-live-transcribe. 예비는 Google Chirp 3. 감정 발화·사투리 정확도는 자체 테스트셋으로
+- [07 리서치: 대사 종료 감지](issues/07-research-end-of-turn.md): 대본 진행을 추적해 판단: 대사 끝부분이 맞고 200–400ms 무음이면 종료. AI 다음 대사는 미리 합성. 에코는 OS 내장 AEC, 처음엔 AI가 말하는 동안 듣지 않기
 - [01 프로토타입의 목적](issues/01-prototype-purpose.md): 목업이 아니라 실제로 동작하는 핵심 루프, 화면 7개 안팎
 
 ## Not yet specified

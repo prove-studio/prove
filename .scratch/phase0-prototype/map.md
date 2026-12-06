@@ -26,6 +26,7 @@ Label: wayfinder:map
 - [05 리서치: 한국어 STT](issues/05-research-korean-stt.md): 후보 2개를 실측해 결정: RTZR sommers_ko, OpenAI gpt-live-transcribe. 예비는 Google Chirp 3. 감정 발화·사투리 정확도는 자체 테스트셋으로
 - [07 리서치: 대사 종료 감지](issues/07-research-end-of-turn.md): 대본 진행을 추적해 판단: 대사 끝부분이 맞고 200–400ms 무음이면 종료. AI 다음 대사는 미리 합성. 에코는 OS 내장 AEC, 처음엔 AI가 말하는 동안 듣지 않기
 - [06 리서치: 한국어 TTS](issues/06-research-korean-tts.md): ElevenLabs v4 Turbo → Gemini TTS → Typecast 순으로 실측, 사투리는 블라인드 청취 테스트로 결정
+- [14 GitHub 저장소 생성과 이슈 트래커](issues/14-repo-and-tracker.md): prove-studio/prove(비공개), 티켓은 당분간 로컬 마크다운
 - [01 프로토타입의 목적](issues/01-prototype-purpose.md): 목업이 아니라 실제로 동작하는 핵심 루프, 화면 7개 안팎
 
 ## Not yet specified

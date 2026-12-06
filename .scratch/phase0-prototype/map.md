@@ -21,6 +21,7 @@ Label: wayfinder:map
 - 이미 확정: 기존 작품 라이선스 대신 AI 생성 대본 ([ADR 0001](../../docs/adr/0001-ai-generated-scripts-over-licensed-catalog.md))
 - 이미 확정: AI는 기존 모델·API 조합 ([ADR 0002](../../docs/adr/0002-compose-existing-ai-models.md))
 - 이미 확정: Phase 0 범위는 연기(ACTING)만 다룬다
+- [01 프로토타입의 목적](issues/01-prototype-purpose.md): 목업이 아니라 실제로 동작하는 핵심 루프, 화면 7개 안팎
 
 ## Not yet specified
 

@@ -1,7 +1,7 @@
 # 08: 리서치: 발화와 원본 대사 비교 방법
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: None
 
 ## Question

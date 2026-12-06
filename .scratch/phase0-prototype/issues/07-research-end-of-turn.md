@@ -1,7 +1,7 @@
 # 07: 리서치: 사용자 대사 종료 감지
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: None
 
 ## Question

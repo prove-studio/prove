@@ -1,7 +1,7 @@
 # 15: 리서치: 대본 생성 LLM 품질(사투리 포함)
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: None
 
 ## Question

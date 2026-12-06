@@ -1,7 +1,7 @@
 # 06: 리서치: 한국어 TTS(감정·사투리)
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: None
 
 ## Question

@@ -1,7 +1,7 @@
 # 05: 리서치: 한국어 실시간 STT
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: None
 
 ## Question
